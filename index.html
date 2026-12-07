@@ -1,0 +1,1071 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Лапки — Веб-трекер здоровья питомцев</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #F6F8FB;
+      color: #1E293B;
+    }
+    .custom-scroll::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    .custom-scroll::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb {
+      background: #CBD5E1;
+      border-radius: 9999px;
+    }
+    @keyframes pulse-green {
+      0% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.35); }
+      70% { box-shadow: 0 0 0 10px rgba(16, 185, 129, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
+    }
+    .updated-glow {
+      animation: pulse-green 1.8s ease-out;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- ==================== ЭКРАН АВТОРИЗАЦИИ ==================== -->
+  <div id="auth-screen" class="min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-emerald-50 via-teal-50/50 to-slate-100">
+    <div class="max-w-md w-full bg-white rounded-3xl shadow-xl border border-slate-100 p-8">
+      <div class="flex items-center gap-3 mb-6">
+        <div class="w-12 h-12 rounded-2xl bg-emerald-600 text-white flex items-center justify-center text-2xl shadow-md shadow-emerald-200">
+          🐾
+        </div>
+        <div>
+          <h1 class="text-2xl font-extrabold text-slate-900 tracking-tight">Лапки</h1>
+          <p class="text-xs font-medium text-emerald-700">Единый график здоровья питомца</p>
+        </div>
+      </div>
+
+      <p class="text-slate-600 text-sm leading-relaxed mb-5">
+        Прививки, обработки от паразитов и плановые осмотры в одном окне — с прямой синхронизацией в ваш <strong>Google Календарь</strong>.
+      </p>
+
+      <!-- Поле настройки Google Client ID -->
+      <div class="bg-slate-50 border border-slate-200 rounded-2xl p-4 mb-5">
+        <div class="flex items-center justify-between mb-1.5">
+          <label for="client-id-input" class="text-xs font-bold text-slate-700 uppercase tracking-wider">
+            Google OAuth Client ID
+          </label>
+          <span id="origin-badge" class="text-[11px] font-mono text-slate-500 bg-white px-2 py-0.5 rounded border border-slate-200"></span>
+        </div>
+        <div class="flex gap-2">
+          <input
+            id="client-id-input"
+            type="text"
+            placeholder="Вставьте 12345...apps.googleusercontent.com"
+            class="w-full text-xs px-3 py-2 rounded-xl border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
+          />
+          <button
+            onclick="saveClientId()"
+            class="px-3 py-2 bg-slate-800 hover:bg-slate-900 text-white text-xs font-semibold rounded-xl transition shrink-0"
+          >
+            Сохранить
+          </button>
+        </div>
+        <p id="client-id-hint" class="text-[11px] text-slate-500 mt-2 leading-snug">
+          Добавьте текущий адрес (<span id="origin-text" class="font-mono text-slate-700"></span>) в <em>Authorized JavaScript origins</em> в Google Cloud Console.
+        </p>
+      </div>
+
+      <!-- Кнопка настоящего входа через Google -->
+      <button
+        id="google-login-btn"
+        onclick="startGoogleLogin()"
+        class="w-full flex items-center justify-center gap-3 bg-white hover:bg-slate-50 active:scale-[0.99] text-slate-800 font-semibold py-3.5 px-5 rounded-2xl border-2 border-slate-200 hover:border-emerald-500 shadow-sm transition cursor-pointer"
+      >
+        <svg class="w-5 h-5" viewBox="0 0 24 24">
+          <path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z"/>
+          <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24Z"/>
+          <path fill="#FBBC05" d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14Z"/>
+          <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96Z"/>
+        </svg>
+        <span>Войти через Google и подключить Календарь</span>
+      </button>
+
+      <!-- Резервный локальный вход без Google -->
+      <div class="mt-4 text-center">
+        <button
+          onclick="enterDemoMode()"
+          class="text-xs font-medium text-slate-400 hover:text-slate-600 underline underline-offset-4 transition"
+        >
+          Открыть локально без Google-аккаунта (демо-режим)
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== ОСНОВНОЙ ИНТЕРФЕЙС ПРИЛОЖЕНИЯ ==================== -->
+  <div id="app-screen" class="hidden min-h-screen flex flex-col">
+
+    <!-- Верхняя панель -->
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-20">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+        <div class="flex items-center gap-3">
+          <div class="w-9 h-9 rounded-xl bg-emerald-600 text-white flex items-center justify-center text-lg shadow-sm">
+            🐾
+          </div>
+          <div>
+            <div class="flex items-center gap-2">
+              <span class="font-extrabold text-slate-900 text-lg tracking-tight">Лапки</span>
+              <span id="sync-status-badge" class="inline-flex items-center gap-1.5 text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
+                <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+                Google Календарь подключён
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2 sm:gap-3">
+          <button
+            onclick="syncAllToGoogleCalendar()"
+            id="sync-all-btn"
+            class="hidden sm:inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-2 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 transition cursor-pointer"
+            title="Отправить все предстоящие процедуры в Google Календарь"
+          >
+            <span>📅</span>
+            <span>Синхронизировать всё</span>
+          </button>
+
+          <div class="flex items-center gap-2.5 pl-2 border-l border-slate-200">
+            <img id="user-avatar" src="" alt="" class="w-8 h-8 rounded-full bg-slate-200 object-cover hidden" />
+            <div id="user-avatar-fallback" class="w-8 h-8 rounded-full bg-emerald-100 text-emerald-800 font-bold text-xs flex items-center justify-center">
+              Г
+            </div>
+            <div class="hidden md:block text-left">
+              <div id="user-name" class="text-xs font-bold text-slate-800 leading-tight">Пользователь</div>
+              <div id="user-email" class="text-[11px] text-slate-400 leading-tight">Локальный режим</div>
+            </div>
+            <button
+              onclick="logout()"
+              class="text-xs font-medium text-slate-500 hover:text-rose-600 px-2.5 py-1.5 rounded-lg hover:bg-rose-50 transition cursor-pointer"
+              title="Выйти"
+            >
+              Выйти
+            </button>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- Рабочая область: Слева питомцы, справа карточка и блоки Пора / Дальше -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+      <!-- ЛЕВАЯ КОЛОНКА: Список питомцев -->
+      <aside class="lg:col-span-4 xl:col-span-3 bg-white rounded-3xl border border-slate-200/80 shadow-sm p-4">
+        <div class="flex items-center justify-between mb-3 px-1">
+          <h2 class="text-xs font-bold uppercase tracking-wider text-slate-400">Мои питомцы</h2>
+          <button
+            onclick="openPetModal()"
+            class="text-xs font-semibold text-emerald-700 hover:text-emerald-800 bg-emerald-50 hover:bg-emerald-100 px-2.5 py-1 rounded-lg transition cursor-pointer"
+          >
+            + Питомец
+          </button>
+        </div>
+
+        <div id="pets-list" class="space-y-2"></div>
+
+        <!-- Резервное сохранение / загрузка JSON -->
+        <div class="mt-5 pt-4 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-400 px-1">
+          <span>Автосохранение в браузере</span>
+          <button onclick="exportDataJson()" class="text-slate-500 hover:text-slate-800 font-medium underline">
+            Скачать JSON
+          </button>
+        </div>
+      </aside>
+
+      <!-- ПРАВАЯ КОЛОНКА: Карточка выбранного питомца -->
+      <section class="lg:col-span-8 xl:col-span-9 space-y-6">
+
+        <!-- Шапка карточки питомца -->
+        <div class="bg-white rounded-3xl border border-slate-200/80 shadow-sm p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div class="flex items-center gap-4">
+            <div id="active-pet-icon" class="w-14 h-14 rounded-2xl bg-amber-50 border border-amber-200/60 flex items-center justify-center text-3xl">
+              🐱
+            </div>
+            <div>
+              <div class="flex items-center gap-2.5">
+                <h1 id="active-pet-name" class="text-2xl font-extrabold text-slate-900">Барсик</h1>
+                <span id="active-pet-species" class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600">
+                  Кошка
+                </span>
+              </div>
+              <p id="active-pet-subtitle" class="text-xs text-slate-500 mt-1">
+                Нажмите «Сделано» после процедуры — дата обновится и перенесётся в Google Календарь.
+              </p>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <button
+              onclick="copySummary()"
+              class="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 transition cursor-pointer"
+            >
+              <span>📋</span>
+              <span>Сводка</span>
+            </button>
+            <button
+              onclick="openProcedureModal()"
+              class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm shadow-emerald-200 transition cursor-pointer"
+            >
+              <span>+ Добавить процедуру</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- БЛОК «ПОРА» (просрочено или <= 14 дней) -->
+        <div class="bg-white rounded-3xl border border-rose-200/70 shadow-sm overflow-hidden">
+          <div class="bg-rose-50/70 px-6 py-3.5 border-b border-rose-100 flex items-center justify-between">
+            <div class="flex items-center gap-2">
+              <span class="w-2.5 h-2.5 rounded-full bg-rose-500"></span>
+              <h2 class="font-bold text-slate-900 text-sm">Пора</h2>
+              <span class="text-xs text-slate-500 hidden sm:inline">— просроченные и ближайшие (до 14 дней)</span>
+            </div>
+            <span id="due-count" class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-rose-100 text-rose-700">0</span>
+          </div>
+          <div id="due-list" class="divide-y divide-slate-100"></div>
+        </div>
+
+        <!-- БЛОК «ДАЛЬШЕ» (> 14 дней) -->
+        <div class="bg-white rounded-3xl border border-slate-200/80 shadow-sm overflow-hidden">
+          <div class="bg-slate-50/80 px-6 py-3.5 border-b border-slate-100 flex items-center justify-between">
+            <div class="flex items-center gap-2">
+              <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
+              <h2 class="font-bold text-slate-900 text-sm">Дальше</h2>
+              <span class="text-xs text-slate-500 hidden sm:inline">— плановый график на будущее</span>
+            </div>
+            <span id="upcoming-count" class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-slate-200/80 text-slate-700">0</span>
+          </div>
+          <div id="upcoming-list" class="divide-y divide-slate-100"></div>
+        </div>
+
+      </section>
+    </main>
+  </div>
+
+  <!-- ==================== МОДАЛКА: ДОБАВИТЬ ПРОЦЕДУРУ ==================== -->
+  <div id="procedure-modal" class="hidden fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-slate-100">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-lg font-extrabold text-slate-900">Новая процедура</h3>
+        <button onclick="closeProcedureModal()" class="text-slate-400 hover:text-slate-700 text-xl leading-none">&times;</button>
+      </div>
+
+      <form onsubmit="handleAddProcedure(event)" class="space-y-4">
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1.5">Тип процедуры</label>
+          <div class="grid grid-cols-3 gap-2">
+            <label class="cursor-pointer">
+              <input type="radio" name="procType" value="parasite" checked onchange="onTypeChange()" class="peer sr-only" />
+              <div class="text-center py-2.5 px-2 rounded-xl border border-slate-200 peer-checked:border-emerald-600 peer-checked:bg-emerald-50 peer-checked:text-emerald-800 text-xs font-semibold transition">
+                💧 Обработка
+              </div>
+            </label>
+            <label class="cursor-pointer">
+              <input type="radio" name="procType" value="vaccine" onchange="onTypeChange()" class="peer sr-only" />
+              <div class="text-center py-2.5 px-2 rounded-xl border border-slate-200 peer-checked:border-emerald-600 peer-checked:bg-emerald-50 peer-checked:text-emerald-800 text-xs font-semibold transition">
+                💉 Прививка
+              </div>
+            </label>
+            <label class="cursor-pointer">
+              <input type="radio" name="procType" value="checkup" onchange="onTypeChange()" class="peer sr-only" />
+              <div class="text-center py-2.5 px-2 rounded-xl border border-slate-200 peer-checked:border-emerald-600 peer-checked:bg-emerald-50 peer-checked:text-emerald-800 text-xs font-semibold transition">
+                🩺 Осмотр
+              </div>
+            </label>
+          </div>
+        </div>
+
+        <div>
+          <label for="proc-title" class="block text-xs font-bold text-slate-700 mb-1">Название (препарат или цель)</label>
+          <input
+            id="proc-title"
+            type="text"
+            required
+            placeholder="Например: Капли Селафорт или Комплексная вакцина"
+            class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+          />
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="proc-last-date" class="block text-xs font-bold text-slate-700 mb-1">Дата последнего раза</label>
+            <input
+              id="proc-last-date"
+              type="date"
+              required
+              onchange="updateNextDatePreview()"
+              class="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+            />
+          </div>
+          <div>
+            <label for="proc-interval" class="block text-xs font-bold text-slate-700 mb-1">Повторять</label>
+            <select
+              id="proc-interval"
+              onchange="updateNextDatePreview()"
+              class="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
+            >
+              <option value="30">Раз в месяц (30 дн.)</option>
+              <option value="90">Раз в 3 месяца (90 дн.)</option>
+              <option value="180">Раз в полгода (180 дн.)</option>
+              <option value="365">Раз в год (365 дн.)</option>
+            </select>
+          </div>
+        </div>
+
+        <p class="text-[11px] text-slate-500 bg-slate-50 p-2.5 rounded-xl border border-slate-200/80">
+          💡 Указывайте именно дату <strong>прошедшей</strong> процедуры из ветпаспорта — программа сама прибавит интервал.
+        </p>
+
+        <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-3 flex items-center justify-between">
+          <span class="text-xs font-medium text-emerald-900">Следующая дата в графике:</span>
+          <span id="next-date-preview" class="text-sm font-extrabold text-emerald-700">—</span>
+        </div>
+
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" onclick="closeProcedureModal()" class="px-4 py-2.5 text-xs font-semibold text-slate-600 hover:bg-slate-100 rounded-xl">
+            Отмена
+          </button>
+          <button type="submit" class="px-5 py-2.5 text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl shadow-sm">
+            Сохранить и добавить в Календарь
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== МОДАЛКА: ДОБАВИТЬ ПИТОМЦА ==================== -->
+  <div id="pet-modal" class="hidden fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl border border-slate-100">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-lg font-extrabold text-slate-900">Новый питомец</h3>
+        <button onclick="closePetModal()" class="text-slate-400 hover:text-slate-700 text-xl leading-none">&times;</button>
+      </div>
+      <form onsubmit="handleAddPet(event)" class="space-y-4">
+        <div>
+          <label for="pet-name-input" class="block text-xs font-bold text-slate-700 mb-1">Кличка</label>
+          <input
+            id="pet-name-input"
+            type="text"
+            required
+            placeholder="Например: Мурка"
+            class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+          />
+        </div>
+        <div>
+          <label for="pet-species-input" class="block text-xs font-bold text-slate-700 mb-1">Вид</label>
+          <select
+            id="pet-species-input"
+            class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
+          >
+            <option value="Кошка">🐱 Кошка</option>
+            <option value="Собака">🐶 Собака</option>
+            <option value="Другое">🐰 Другое животное</option>
+          </select>
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" onclick="closePetModal()" class="px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100 rounded-xl">
+            Отмена
+          </button>
+          <button type="submit" class="px-5 py-2 text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl">
+            Создать карточку
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Всплывающее уведомление (Toast) -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 transform translate-y-20 opacity-0 transition-all duration-300 bg-slate-900 text-white text-xs font-medium px-4 py-3 rounded-2xl shadow-xl flex items-center gap-2.5 max-w-sm">
+    <span id="toast-icon">✅</span>
+    <span id="toast-text">Готово</span>
+  </div>
+
+  <script>
+    // ==================== СОСТОЯНИЕ И НАЧАЛЬНЫЕ ДАННЫЕ ====================
+    const STORAGE_KEY = 'lapki_web_data_v1';
+    const CLIENT_ID_KEY = 'lapki_google_client_id';
+    const CALENDAR_SCOPE = 'https://www.googleapis.com/auth/calendar.events';
+
+    let googleAccessToken = null;
+    let tokenClient = null;
+    let currentUser = null;
+    let recentlyUpdatedId = null;
+
+    function formatDateISO(date) {
+      const y = date.getFullYear();
+      const m = String(date.getMonth() + 1).padStart(2, '0');
+      const d = String(date.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
+    function addDays(isoStr, days) {
+      const [y, m, d] = isoStr.split('-').map(Number);
+      const dt = new Date(y, m - 1, d);
+      dt.setDate(dt.getDate() + Number(days));
+      return formatDateISO(dt);
+    }
+
+    function diffDaysFromToday(targetIso) {
+      const now = new Date();
+      const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+      const [y, m, d] = targetIso.split('-').map(Number);
+      const target = new Date(y, m - 1, d);
+      return Math.round((target - today) / (1000 * 60 * 60 * 24));
+    }
+
+    function formatHumanDate(isoStr) {
+      const [y, m, d] = isoStr.split('-').map(Number);
+      const months = ['янв', 'фев', 'мар', 'апр', 'мая', 'июн', 'июл', 'авг', 'сен', 'окт', 'ноя', 'дек'];
+      return `${d} ${months[m - 1]} ${y}`;
+    }
+
+    function getDefaultState() {
+      const today = new Date();
+      const dMinus31 = formatDateISO(new Date(today.getFullYear(), today.getMonth(), today.getDate() - 31));
+      const dMinus277 = formatDateISO(new Date(today.getFullYear(), today.getMonth(), today.getDate() - 277));
+      const dMinus171 = formatDateISO(new Date(today.getFullYear(), today.getMonth(), today.getDate() - 171));
+      const dMinus25 = formatDateISO(new Date(today.getFullYear(), today.getMonth(), today.getDate() - 25));
+
+      return {
+        activePetId: 'pet-1',
+        pets: [
+          {
+            id: 'pet-1',
+            name: 'Барсик',
+            species: 'Кошка',
+            procedures: [
+              {
+                id: 'proc-1',
+                type: 'parasite',
+                title: 'Обработка от блох и клещей (капли)',
+                lastDate: dMinus31,
+                intervalDays: 30,
+                googleEventId: null
+              },
+              {
+                id: 'proc-2',
+                type: 'vaccine',
+                title: 'Ежегодная комплексная прививка',
+                lastDate: dMinus277,
+                intervalDays: 365,
+                googleEventId: null
+              },
+              {
+                id: 'proc-3',
+                type: 'checkup',
+                title: 'Плановый осмотр у ветеринара',
+                lastDate: dMinus171,
+                intervalDays: 365,
+                googleEventId: null
+              }
+            ]
+          },
+          {
+            id: 'pet-2',
+            name: 'Рекс',
+            species: 'Собака',
+            procedures: [
+              {
+                id: 'proc-4',
+                type: 'parasite',
+                title: 'Таблетка от клещей',
+                lastDate: dMinus25,
+                intervalDays: 30,
+                googleEventId: null
+              }
+            ]
+          }
+        ]
+      };
+    }
+
+    let appState = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null') || getDefaultState();
+
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+    }
+
+    // ==================== ИНИЦИАЛИЗАЦИЯ GOOGLE OAUTH ====================
+    window.addEventListener('DOMContentLoaded', () => {
+      const origin = window.location.origin;
+      document.getElementById('origin-badge').textContent = origin;
+      document.getElementById('origin-text').textContent = origin;
+
+      const savedClientId = localStorage.getItem(CLIENT_ID_KEY);
+      if (savedClientId) {
+        document.getElementById('client-id-input').value = savedClientId;
+      }
+    });
+
+    function saveClientId() {
+      const val = document.getElementById('client-id-input').value.trim();
+      if (!val) {
+        showToast('⚠️', 'Вставьте Client ID из Google Cloud Console');
+        return;
+      }
+      localStorage.setItem(CLIENT_ID_KEY, val);
+      showToast('✅', 'Client ID сохранён! Теперь можно войти через Google.');
+    }
+
+    
+    let authPollInterval = null;
+
+    window.receiveDesktopGoogleAuth = async function (payload) {
+      if (!payload || !payload.access_token) return;
+      if (authPollInterval) {
+        clearInterval(authPollInterval);
+        authPollInterval = null;
+      }
+      googleAccessToken = payload.access_token;
+      currentUser = payload.user || { name: 'Пользователь Google', email: '', picture: '' };
+      openAppScreen(true);
+      showToast('🎉', 'Вход выполнен! Google Календарь подключён.');
+    };
+
+    function startGoogleLogin() {
+      const clientId = document.getElementById('client-id-input').value.trim() || localStorage.getItem(CLIENT_ID_KEY);
+      if (!clientId) {
+        showToast('⚠️', 'Сначала вставьте и сохраните Google Client ID');
+        document.getElementById('client-id-input').focus();
+        return;
+      }
+      localStorage.setItem(CLIENT_ID_KEY, clientId);
+
+      // Если запущено внутри pywebview — открываем авторизацию в обычном браузере и опрашиваем /auth-poll
+      if (window.pywebview) {
+        const authUrl = `${window.location.origin}/auth-bridge?client_id=${encodeURIComponent(clientId)}`;
+        window.open(authUrl, '_blank');
+        showToast('🌐', 'Открыли вход в Google в браузере. Подтвердите доступ там.');
+
+        if (authPollInterval) clearInterval(authPollInterval);
+        authPollInterval = setInterval(async () => {
+          try {
+            const res = await fetch(`${window.location.origin}/auth-poll`);
+            if (res.ok) {
+              const data = await res.json();
+              if (data && data.ready && data.access_token) {
+                await window.receiveDesktopGoogleAuth(data);
+              }
+            }
+          } catch (e) {}
+        }, 1000);
+        return;
+      }
+
+      if (!window.google || !google.accounts || !google.accounts.oauth2) {
+        showToast('⏳', 'Скрипт Google ещё загружается, попробуйте через секунду');
+        return;
+      }
+
+      tokenClient = google.accounts.oauth2.initTokenClient({
+        client_id: clientId,
+        scope: `${CALENDAR_SCOPE} https://www.googleapis.com/auth/userinfo.profile https://www.googleapis.com/auth/userinfo.email`,
+        error_callback: (err) => {
+          showToast('❌', 'Ошибка окна Google: ' + (err.type || err.message || 'неизвестно'));
+        },
+        callback: async (tokenResponse) => {
+          if (tokenResponse.error || !tokenResponse.access_token) {
+            showToast('❌', 'Токен не получен: ' + (tokenResponse.error || 'пустой ответ'));
+            return;
+          }
+          googleAccessToken = tokenResponse.access_token;
+          await fetchGoogleUserProfile();
+          openAppScreen(true);
+          showToast('🎉', 'Вход выполнен! Google Календарь подключён.');
+        }
+      });
+
+      tokenClient.requestAccessToken({ prompt: 'consent' });
+    }
+    async function fetchGoogleUserProfile() {
+      try {
+        const res = await fetch('https://www.googleapis.com/oauth2/v3/userinfo', {
+          headers: { Authorization: `Bearer ${googleAccessToken}` }
+        });
+        if (res.ok) {
+          const profile = await res.json();
+          currentUser = {
+            name: profile.name || 'Пользователь Google',
+            email: profile.email || '',
+            picture: profile.picture || ''
+          };
+        }
+      } catch (e) {
+        console.warn('Не удалось загрузить профиль:', e);
+      }
+    }
+
+    function enterDemoMode() {
+      googleAccessToken = null;
+      currentUser = { name: 'Локальный владелец', email: 'Без синхронизации с Google', picture: '' };
+      openAppScreen(false);
+      showToast('🐾', 'Открыт локальный режим');
+    }
+
+    function openAppScreen(isGoogleConnected) {
+      document.getElementById('auth-screen').classList.add('hidden');
+      document.getElementById('app-screen').classList.remove('hidden');
+
+      const badge = document.getElementById('sync-status-badge');
+      const syncBtn = document.getElementById('sync-all-btn');
+
+      if (isGoogleConnected) {
+        badge.className = 'inline-flex items-center gap-1.5 text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200';
+        badge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> Google Календарь подключён';
+        syncBtn.classList.remove('hidden');
+        syncBtn.classList.add('inline-flex');
+      } else {
+        badge.className = 'inline-flex items-center gap-1.5 text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-200';
+        badge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span> Локальный режим (без Google)';
+        syncBtn.classList.add('hidden');
+      }
+
+      if (currentUser) {
+        document.getElementById('user-name').textContent = currentUser.name;
+        document.getElementById('user-email').textContent = currentUser.email;
+        const avatarImg = document.getElementById('user-avatar');
+        const avatarFallback = document.getElementById('user-avatar-fallback');
+        if (currentUser.picture) {
+          avatarImg.src = currentUser.picture;
+          avatarImg.classList.remove('hidden');
+          avatarFallback.classList.add('hidden');
+        } else {
+          avatarImg.classList.add('hidden');
+          avatarFallback.classList.remove('hidden');
+          avatarFallback.textContent = currentUser.name[0]?.toUpperCase() || 'Л';
+        }
+      }
+
+      renderAll();
+    }
+
+    function logout() {
+      if (googleAccessToken && window.google?.accounts?.oauth2) {
+        google.accounts.oauth2.revoke(googleAccessToken, () => {});
+      }
+      googleAccessToken = null;
+      currentUser = null;
+      document.getElementById('app-screen').classList.add('hidden');
+      document.getElementById('auth-screen').classList.remove('hidden');
+    }
+
+    // ==================== РАБОТА С GOOGLE CALENDAR API ====================
+    async function upsertCalendarEvent(pet, proc) {
+      if (!googleAccessToken) return null;
+
+      const nextDate = addDays(proc.lastDate, proc.intervalDays);
+      const nextDayEnd = addDays(nextDate, 1);
+      const typeLabels = { parasite: '💧 Обработка', vaccine: '💉 Прививка', checkup: '🩺 Осмотр' };
+
+      const eventBody = {
+        summary: `🐾 Лапки (${pet.name}): ${proc.title}`,
+        description: `Питомец: ${pet.name} (${pet.species})\nТип: ${typeLabels[proc.type] || 'Процедура'}\nПоследний раз: ${formatHumanDate(proc.lastDate)}\nИнтервал: каждые ${proc.intervalDays} дн.`,
+        start: { date: nextDate },
+        end: { date: nextDayEnd },
+        reminders: {
+          useDefault: false,
+          overrides: [
+            { method: 'popup', minutes: 9 * 60 }
+          ]
+        }
+      };
+
+      try {
+        if (proc.googleEventId) {
+          const res = await fetch(`https://www.googleapis.com/calendar/v3/calendars/primary/events/${encodeURIComponent(proc.googleEventId)}`, {
+            method: 'PATCH',
+            headers: {
+              Authorization: `Bearer ${googleAccessToken}`,
+              'Content-Type': 'application/json'
+            },
+            body: JSON.stringify(eventBody)
+          });
+          if (res.ok) {
+            const updated = await res.json();
+            return updated.id;
+          }
+        }
+
+        const createRes = await fetch('https://www.googleapis.com/calendar/v3/calendars/primary/events', {
+          method: 'POST',
+          headers: {
+            Authorization: `Bearer ${googleAccessToken}`,
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify(eventBody)
+        });
+
+        if (createRes.ok) {
+          const created = await createRes.json();
+          return created.id;
+        } else {
+          const err = await createRes.json();
+          console.error('Google Calendar API error:', err);
+          showToast('⚠️', 'Не удалось записать в Google Календарь');
+        }
+      } catch (e) {
+        console.error('Network error:', e);
+      }
+      return proc.googleEventId;
+    }
+
+    async function deleteCalendarEvent(eventId) {
+      if (!googleAccessToken || !eventId) return;
+      try {
+        await fetch(`https://www.googleapis.com/calendar/v3/calendars/primary/events/${encodeURIComponent(eventId)}`, {
+          method: 'DELETE',
+          headers: { Authorization: `Bearer ${googleAccessToken}` }
+        });
+      } catch (e) {
+        console.warn('Ошибка при удалении события:', e);
+      }
+    }
+
+    async function syncAllToGoogleCalendar() {
+      if (!googleAccessToken) {
+        showToast('⚠️', 'Сначала войдите через Google');
+        return;
+      }
+      showToast('⏳', 'Синхронизируем все процедуры с Google Календарём...');
+      let count = 0;
+      for (const pet of appState.pets) {
+        for (const proc of pet.procedures) {
+          const eventId = await upsertCalendarEvent(pet, proc);
+          if (eventId) {
+            proc.googleEventId = eventId;
+            count++;
+          }
+        }
+      }
+      saveState();
+      renderAll();
+      showToast('📅', `Синхронизировано событий в календаре: ${count}`);
+    }
+
+    // ==================== ЛОГИКА ИНТЕРФЕЙСА «ЛАПКИ» ====================
+    function getActivePet() {
+      return appState.pets.find(p => p.id === appState.activePetId) || appState.pets[0];
+    }
+
+    function getSpeciesEmoji(species) {
+      if (species === 'Кошка') return '🐱';
+      if (species === 'Собака') return '🐶';
+      return '🐰';
+    }
+
+    function getTypeMeta(type) {
+      if (type === 'parasite') return { icon: '💧', label: 'Обработка', badge: 'bg-sky-50 text-sky-700 border-sky-200' };
+      if (type === 'vaccine') return { icon: '💉', label: 'Прививка', badge: 'bg-purple-50 text-purple-700 border-purple-200' };
+      return { icon: '🩺', label: 'Осмотр', badge: 'bg-amber-50 text-amber-700 border-amber-200' };
+    }
+
+    function renderAll() {
+      renderPetsSidebar();
+      renderActivePetCard();
+    }
+
+    function renderPetsSidebar() {
+      const container = document.getElementById('pets-list');
+      container.innerHTML = '';
+
+      appState.pets.forEach(pet => {
+        const isSelected = pet.id === appState.activePetId;
+        const dueCount = pet.procedures.filter(pr => diffDaysFromToday(addDays(pr.lastDate, pr.intervalDays)) <= 14).length;
+
+        const btn = document.createElement('button');
+        btn.onclick = () => {
+          appState.activePetId = pet.id;
+          saveState();
+          renderAll();
+        };
+        btn.className = `w-full flex items-center justify-between p-3 rounded-2xl border text-left transition cursor-pointer ${
+          isSelected
+            ? 'bg-emerald-50/80 border-emerald-300 shadow-xs'
+            : 'bg-white border-transparent hover:bg-slate-50'
+        }`;
+
+        btn.innerHTML = `
+          <div class="flex items-center gap-3 min-w-0">
+            <span class="text-2xl shrink-0">${getSpeciesEmoji(pet.species)}</span>
+            <div class="truncate">
+              <div class="font-bold text-sm ${isSelected ? 'text-emerald-950' : 'text-slate-800'} truncate">${pet.name}</div>
+              <div class="text-[11px] text-slate-400">${pet.species} • ${pet.procedures.length} зап.</div>
+            </div>
+          </div>
+          ${dueCount > 0 ? `<span class="shrink-0 text-[11px] font-bold px-2 py-0.5 rounded-full bg-rose-100 text-rose-700">${dueCount}</span>` : ''}
+        `;
+        container.appendChild(btn);
+      });
+    }
+
+    function renderActivePetCard() {
+      const pet = getActivePet();
+      if (!pet) return;
+
+      document.getElementById('active-pet-icon').textContent = getSpeciesEmoji(pet.species);
+      document.getElementById('active-pet-name').textContent = pet.name;
+      document.getElementById('active-pet-species').textContent = pet.species;
+
+      const enriched = pet.procedures.map(proc => {
+        const nextDate = addDays(proc.lastDate, proc.intervalDays);
+        const daysLeft = diffDaysFromToday(nextDate);
+        return { ...proc, nextDate, daysLeft };
+      }).sort((a, b) => a.daysLeft - b.daysLeft);
+
+      const dueItems = enriched.filter(i => i.daysLeft <= 14);
+      const upcomingItems = enriched.filter(i => i.daysLeft > 14);
+
+      document.getElementById('due-count').textContent = dueItems.length;
+      document.getElementById('upcoming-count').textContent = upcomingItems.length;
+
+      renderProcedureList('due-list', dueItems, 'Всё выполнено — срочных процедур нет 🎉');
+      renderProcedureList('upcoming-list', upcomingItems, 'Пока нет запланированных процедур на будущее');
+    }
+
+    function renderProcedureList(elementId, items, emptyText) {
+      const container = document.getElementById(elementId);
+      container.innerHTML = '';
+
+      if (items.length === 0) {
+        container.innerHTML = `<div class="p-6 text-center text-xs text-slate-400">${emptyText}</div>`;
+        return;
+      }
+
+      items.forEach(item => {
+        const meta = getTypeMeta(item.type);
+        const isJustUpdated = item.id === recentlyUpdatedId;
+
+        let statusBadge = '';
+        if (item.daysLeft < 0) {
+          statusBadge = `<span class="text-xs font-bold text-rose-700 bg-rose-100 px-2.5 py-1 rounded-lg">Просрочено на ${Math.abs(item.daysLeft)} дн.</span>`;
+        } else if (item.daysLeft === 0) {
+          statusBadge = `<span class="text-xs font-bold text-rose-700 bg-rose-100 px-2.5 py-1 rounded-lg">Сегодня!</span>`;
+        } else if (item.daysLeft <= 14) {
+          statusBadge = `<span class="text-xs font-bold text-amber-800 bg-amber-100 px-2.5 py-1 rounded-lg">Через ${item.daysLeft} дн.</span>`;
+        } else {
+          statusBadge = `<span class="text-xs font-semibold text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-lg">Через ${item.daysLeft} дн.</span>`;
+        }
+
+        const row = document.createElement('div');
+        row.className = `p-4 sm:px-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 transition ${
+          isJustUpdated ? 'bg-emerald-50/90 updated-glow' : 'hover:bg-slate-50/70'
+        }`;
+
+        row.innerHTML = `
+          <div class="space-y-1.5">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="text-xs font-semibold px-2 py-0.5 rounded-md border ${meta.badge}">${meta.icon} ${meta.label}</span>
+              <span class="font-bold text-sm text-slate-900">${item.title}</span>
+              ${item.googleEventId ? '<span class="text-[11px] font-medium text-blue-600 bg-blue-50 px-2 py-0.5 rounded-md" title="Синхронизировано с Google Календарём">📅 В календаре</span>' : ''}
+            </div>
+            <div class="text-xs text-slate-500 flex flex-wrap items-center gap-x-3 gap-y-1">
+              <span>Было: <strong>${formatHumanDate(item.lastDate)}</strong></span>
+              <span>•</span>
+              <span class="${isJustUpdated ? 'text-emerald-700 font-bold' : ''}">
+                Следующий срок: <strong>${formatHumanDate(item.nextDate)}</strong>
+              </span>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-2.5 self-end sm:self-center shrink-0">
+            ${statusBadge}
+            <button
+              onclick="markProcedureDone('${item.id}')"
+              class="px-3.5 py-2 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white shadow-xs transition cursor-pointer"
+            >
+              ✓ Сделано
+            </button>
+            <button
+              onclick="removeProcedure('${item.id}')"
+              class="p-2 rounded-xl text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition cursor-pointer"
+              title="Удалить запись"
+            >
+              🗑️
+            </button>
+          </div>
+        `;
+        container.appendChild(row);
+      });
+    }
+
+    async function markProcedureDone(procId) {
+      const pet = getActivePet();
+      const proc = pet.procedures.find(p => p.id === procId);
+      if (!proc) return;
+
+      proc.lastDate = formatDateISO(new Date());
+      recentlyUpdatedId = proc.id;
+
+      if (googleAccessToken) {
+        showToast('⏳', 'Обновляем дату в Google Календаре...');
+        const newEventId = await upsertCalendarEvent(pet, proc);
+        if (newEventId) proc.googleEventId = newEventId;
+      }
+
+      saveState();
+      renderAll();
+
+      const nextHuman = formatHumanDate(addDays(proc.lastDate, proc.intervalDays));
+      showToast('✅', `Отмечено! Новая дата (${nextHuman}) сохранена${googleAccessToken ? ' и обновлена в Google Календаре' : ''}.`);
+
+      setTimeout(() => {
+        recentlyUpdatedId = null;
+        renderAll();
+      }, 3500);
+    }
+
+    async function removeProcedure(procId) {
+      const pet = getActivePet();
+      const proc = pet.procedures.find(p => p.id === procId);
+      if (!proc) return;
+
+      if (proc.googleEventId && googleAccessToken) {
+        await deleteCalendarEvent(proc.googleEventId);
+      }
+
+      pet.procedures = pet.procedures.filter(p => p.id !== procId);
+      saveState();
+      renderAll();
+      showToast('🗑️', 'Процедура удалена');
+    }
+
+    // ==================== МОДАЛЬНЫЕ ОКНА И СВОДКА ====================
+    function openProcedureModal() {
+      document.getElementById('proc-last-date').value = formatDateISO(new Date());
+      onTypeChange();
+      document.getElementById('procedure-modal').classList.remove('hidden');
+    }
+
+    function closeProcedureModal() {
+      document.getElementById('procedure-modal').classList.add('hidden');
+    }
+
+    function onTypeChange() {
+      const selected = document.querySelector('input[name="procType"]:checked').value;
+      const intervalSelect = document.getElementById('proc-interval');
+      intervalSelect.value = selected === 'parasite' ? '30' : '365';
+      updateNextDatePreview();
+    }
+
+    function updateNextDatePreview() {
+      const lastDate = document.getElementById('proc-last-date').value;
+      const interval = document.getElementById('proc-interval').value;
+      if (!lastDate) return;
+      const next = addDays(lastDate, interval);
+      document.getElementById('next-date-preview').textContent = formatHumanDate(next);
+    }
+
+    async function handleAddProcedure(e) {
+      e.preventDefault();
+      const pet = getActivePet();
+      const type = document.querySelector('input[name="procType"]:checked').value;
+      const title = document.getElementById('proc-title').value.trim();
+      const lastDate = document.getElementById('proc-last-date').value;
+      const intervalDays = Number(document.getElementById('proc-interval').value);
+
+      const newProc = {
+        id: 'proc-' + Date.now(),
+        type,
+        title,
+        lastDate,
+        intervalDays,
+        googleEventId: null
+      };
+
+      closeProcedureModal();
+      document.getElementById('proc-title').value = '';
+
+      if (googleAccessToken) {
+        showToast('⏳', 'Добавляем событие в Google Календарь...');
+        newProc.googleEventId = await upsertCalendarEvent(pet, newProc);
+      }
+
+      pet.procedures.push(newProc);
+      recentlyUpdatedId = newProc.id;
+      saveState();
+      renderAll();
+
+      showToast('🎉', googleAccessToken ? 'Добавлено в график и в Google Календарь!' : 'Процедура добавлена в график!');
+    }
+
+    function openPetModal() {
+      document.getElementById('pet-modal').classList.remove('hidden');
+    }
+
+    function closePetModal() {
+      document.getElementById('pet-modal').classList.add('hidden');
+    }
+
+    function handleAddPet(e) {
+      e.preventDefault();
+      const name = document.getElementById('pet-name-input').value.trim();
+      const species = document.getElementById('pet-species-input').value;
+      if (!name) return;
+
+      const newPet = {
+        id: 'pet-' + Date.now(),
+        name,
+        species,
+        procedures: []
+      };
+
+      appState.pets.push(newPet);
+      appState.activePetId = newPet.id;
+      saveState();
+      renderAll();
+
+      document.getElementById('pet-name-input').value = '';
+      closePetModal();
+      showToast('🐾', `Карточка для ${name} создана!`);
+    }
+
+    function copySummary() {
+      const pet = getActivePet();
+      const lines = [`🐾 График ухода — ${pet.name} (${pet.species}):`];
+      pet.procedures.forEach(p => {
+        const next = formatHumanDate(addDays(p.lastDate, p.intervalDays));
+        lines.push(`• ${p.title}: было ${formatHumanDate(p.lastDate)}, следующий срок — ${next}`);
+      });
+      navigator.clipboard.writeText(lines.join('\n'));
+      showToast('📋', 'Текстовая сводка скопирована в буфер обмена');
+    }
+
+    function exportDataJson() {
+      const blob = new Blob([JSON.stringify(appState, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'lapki-backup.json';
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    let toastTimer = null;
+    function showToast(icon, text) {
+      const toast = document.getElementById('toast');
+      document.getElementById('toast-icon').textContent = icon;
+      document.getElementById('toast-text').textContent = text;
+      toast.classList.remove('translate-y-20', 'opacity-0');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.add('translate-y-20', 'opacity-0');
+      }, 3600);
+    }
+  </script>
+</body>
+</html>
